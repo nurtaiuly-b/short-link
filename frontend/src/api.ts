@@ -1,7 +1,5 @@
-// shortcut: in dev FastAPI on :8000 does the redirect; behind nginx in Docker this becomes ""
-export const SHORT_BASE = 'http://localhost:8000';
+export const SHORT_BASE = import.meta.env.DEV ? 'http://localhost:8000' : '';
 
-// shape of a link as returned by the FastAPI backend
 export type Link = {
   code: string;
   url: string;
