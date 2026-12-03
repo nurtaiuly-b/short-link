@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+/* Block: app */
+.app {
+  @apply min-h-screen bg-slate-100 px-4 py-16;
+}
+.app__container {
+  @apply mx-auto max-w-xl;
+}
+.app__title {
+  @apply mb-8 text-center text-4xl font-bold text-slate-800;
+}
+.app__empty {
+  @apply mt-6 text-center text-slate-400;
+}
+
+/* Block: form */
+.form {
+  @apply flex gap-2;
+}
+.form__input {
+  @apply flex-1 rounded-lg border border-slate-300 bg-white px-4 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200;
+}
+.form__button {
+  @apply rounded-lg bg-indigo-600 px-5 py-2 font-medium text-white hover:bg-indigo-700;
+}
+.form__error {
+  @apply mt-2 h-5 text-sm text-red-600;
+}
+
+/* Block: links */
+.links {
+  @apply mt-4 space-y-2;
+}
+.links__item {
+  @apply flex items-center gap-3 rounded-lg bg-white p-3 shadow-sm;
+}
+.links__code {
+  @apply font-mono font-semibold text-indigo-600 hover:underline;
+}
+.links__url {
+  @apply flex-1 truncate text-sm text-slate-500;
+}
+.links__delete {
+  @apply rounded px-2 py-1 text-sm text-slate-400 hover:bg-red-50 hover:text-red-600;
+}
