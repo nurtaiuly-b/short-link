@@ -17,8 +17,9 @@ services:
       retries: 15
 
   backend:
-    build: ./backend
-    command: fastapi dev main.py --host 0.0.0.0 --port 8000
+    build:
+      context: ./backend
+      target: dev
     environment:
       DATABASE_URL: postgresql://shorty:dev@db:5432/shorty
     ports:
