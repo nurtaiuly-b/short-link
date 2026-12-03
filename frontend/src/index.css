@@ -1,6 +1,5 @@
 @import "tailwindcss";
 
-/* Block: app */
 .app {
   @apply min-h-screen bg-slate-100 px-4 py-16;
 }
@@ -14,7 +13,6 @@
   @apply mt-6 text-center text-slate-400;
 }
 
-/* Block: form */
 .form {
   @apply flex gap-2;
 }
@@ -28,7 +26,6 @@
   @apply mt-2 h-5 text-sm text-red-600;
 }
 
-/* Block: links */
 .links {
   @apply mt-4 space-y-2;
 }
