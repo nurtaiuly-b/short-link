@@ -1,0 +1,97 @@
+name: CI/CD
+
+on:
+  push:
+  pull_request:
+
+env:
+  IMAGE_PREFIX: ghcr.io/${{ github.repository }}
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: shorty
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: shorty
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U shorty"
+          --health-interval 2s
+          --health-retries 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: pytest
+        env:
+          DATABASE_URL: postgresql://shorty:test@localhost:5432/shorty
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  deploy:
+    needs: [backend-tests, frontend-build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and push images
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for svc in backend frontend; do
+            docker build -t "$IMAGE_PREFIX/$svc:latest" -t "$IMAGE_PREFIX/$svc:${{ github.sha }}" "./$svc"
+            docker push --all-tags "$IMAGE_PREFIX/$svc"
+          done
+
+      - name: Deploy to server
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$SSH_HOST" ]; then
+            echo "::warning::SSH secrets are not set, skipping deploy"
+            exit 0
+          fi
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          echo "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          SSH="ssh -i ~/.ssh/id_deploy $SSH_USER@$SSH_HOST"
+
+          $SSH "mkdir -p ~/shorty"
+          scp -i ~/.ssh/id_deploy docker-compose.yml "$SSH_USER@$SSH_HOST:~/shorty/docker-compose.yml"
+          $SSH "cd ~/shorty \
+            && echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u '${{ github.actor }}' --password-stdin \
+            && docker compose pull \
+            && docker compose up -d \
+            && docker logout ghcr.io \
+            && docker image prune -f"
