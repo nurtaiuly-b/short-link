@@ -67,7 +67,7 @@ jobs:
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           for svc in backend frontend; do
-            docker build -t "$IMAGE_PREFIX/$svc:latest" -t "$IMAGE_PREFIX/$svc:${{ github.sha }}" "./$svc"
+            docker build --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" -t "$IMAGE_PREFIX/$svc:latest" -t "$IMAGE_PREFIX/$svc:${{ github.sha }}" "./$svc"
             docker push --all-tags "$IMAGE_PREFIX/$svc"
           done
 
