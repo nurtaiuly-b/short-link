@@ -1,15 +1,38 @@
+import os
 import secrets
+from contextlib import asynccontextmanager
 
+import psycopg
+from psycopg.rows import dict_row
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, HttpUrl
 
-app = FastAPI()
+DATABASE_URL = os.environ["DATABASE_URL"]
 
-links: dict[str, str] = {}
+
+def db():
+    return psycopg.connect(DATABASE_URL, row_factory=dict_row)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    with db() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS links (
+                code       TEXT PRIMARY KEY,
+                url        TEXT NOT NULL,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+            )
+        """)
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
+
 
 class LinkIn(BaseModel):
-    url: HttpUrl  
+    url: HttpUrl
 
 
 @app.get("/api/health")
@@ -19,25 +42,32 @@ def health():
 
 @app.post("/api/links", status_code=201)
 def create_link(data: LinkIn):
-    code = secrets.token_urlsafe(4)  
-    links[code] = str(data.url)
-    return {"code": code, "url": links[code]}
+    code = secrets.token_urlsafe(4)
+    with db() as conn:
+        return conn.execute(
+            "INSERT INTO links (code, url) VALUES (%s, %s) RETURNING code, url",
+            (code, str(data.url)),
+        ).fetchone()
 
 
 @app.get("/api/links")
 def list_links():
-    return [{"code": c, "url": u} for c, u in links.items()]
+    with db() as conn:
+        return conn.execute("SELECT code, url FROM links ORDER BY created_at DESC").fetchall()
 
 
 @app.get("/{code}")
 def redirect(code: str):
-    if code not in links:
+    with db() as conn:
+        row = conn.execute("SELECT url FROM links WHERE code = %s", (code,)).fetchone()
+    if not row:
         raise HTTPException(404, "Link not found")
-    return RedirectResponse(links[code], status_code=302)
+    return RedirectResponse(row["url"], status_code=302)
+
 
 @app.delete("/api/links/{code}", status_code=204)
 def delete_link(code: str):
-    if code not in links:
+    with db() as conn:
+        deleted = conn.execute("DELETE FROM links WHERE code = %s", (code,)).rowcount
+    if not deleted:
         raise HTTPException(404, "Link not found")
-    del links[code]
-    
