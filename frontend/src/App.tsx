@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { FaGithub } from 'react-icons/fa';
 import { getLinks, createLink, deleteLink, SHORT_BASE, type Link } from './api.ts';
 
 export default function App() {
@@ -58,6 +59,22 @@ export default function App() {
 
         {links.length === 0 && <p className="app__empty">No links yet</p>}
       </div>
+
+      <footer className="footer">
+        <p>Practice project for DevOps automation: Docker, CI/CD, GitHub Actions.</p>
+        <p className="footer__meta">
+          Built by Bekzat ·
+          <a
+            href="https://github.com/nurtaiuly-b/short-link"
+            target="_blank"
+            rel="noreferrer"
+            className="footer__link"
+          >
+            <FaGithub className="footer__icon" aria-hidden="true" />
+            Source on GitHub
+          </a>
+        </p>
+      </footer>
     </main>
   );
 }

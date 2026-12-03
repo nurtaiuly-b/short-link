@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 .app {
-  @apply min-h-screen bg-slate-100 px-4 py-16;
+  @apply flex min-h-screen flex-col bg-slate-100 px-4 py-16;
 }
 .app__container {
-  @apply mx-auto max-w-xl;
+  @apply mx-auto w-full max-w-xl flex-1;
 }
 .app__title {
   @apply mb-8 text-center text-4xl font-bold text-slate-800;
@@ -40,4 +40,17 @@
 }
 .links__delete {
   @apply rounded px-2 py-1 text-sm text-slate-400 hover:bg-red-50 hover:text-red-600;
+}
+
+.footer {
+  @apply mx-auto mt-12 max-w-xl space-y-1 text-center text-sm text-slate-400;
+}
+.footer__meta {
+  @apply flex items-center justify-center gap-1;
+}
+.footer__link {
+  @apply inline-flex items-center gap-1 text-slate-500 hover:text-indigo-600;
+}
+.footer__icon {
+  @apply h-4 w-4;
 }
