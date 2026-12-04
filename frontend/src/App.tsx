@@ -6,6 +6,7 @@ export default function App() {
   const [links, setLinks] = useState<Link[]>([]);
   const [url, setUrl] = useState('');
   const [error, setError] = useState('');
+  const [copied, setCopied] = useState('');
 
   async function load() {
     setLinks(await getLinks());
@@ -30,6 +31,23 @@ export default function App() {
     load();
   }
 
+  async function copy(code: string) {
+    const shortUrl = new URL(`${SHORT_BASE}/${code}`, location.href).href;
+    if (navigator.clipboard) {
+      await navigator.clipboard.writeText(shortUrl);
+    } else {
+      // navigator.clipboard exists only on HTTPS/localhost; the site is plain HTTP for now
+      const ta = document.createElement('textarea');
+      ta.value = shortUrl;
+      document.body.append(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    setCopied(code);
+    setTimeout(() => setCopied(''), 1500);
+  }
+
   return (
     <main className="app">
       <div className="app__container">
@@ -52,6 +70,9 @@ export default function App() {
             <li key={l.code} className="links__item">
               <a href={`${SHORT_BASE}/${l.code}`} className="links__code">{l.code}</a>
               <span className="links__url">{l.url}</span>
+              <button onClick={() => copy(l.code)} className="links__copy">
+                {copied === l.code ? 'Copied!' : 'Copy'}
+              </button>
               <button onClick={() => remove(l.code)} className="links__delete">Delete</button>
             </li>
           ))}
