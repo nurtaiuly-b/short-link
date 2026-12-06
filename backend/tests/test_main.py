@@ -19,11 +19,13 @@ def test_link_lifecycle(client):
     assert created.status_code == 201
     code = created.json()["code"]
 
-    assert {"code": code, "url": "https://example.com/"} in client.get("/api/links").json()
+    assert {"code": code, "url": "https://example.com/", "clicks": 0} in client.get("/api/links").json()
 
     redirect = client.get(f"/{code}", follow_redirects=False)
     assert redirect.status_code == 302
     assert redirect.headers["location"] == "https://example.com/"
+    client.get(f"/{code}", follow_redirects=False)
+    assert {"code": code, "url": "https://example.com/", "clicks": 2} in client.get("/api/links").json()
 
     assert client.delete(f"/api/links/{code}").status_code == 204
     assert client.delete(f"/api/links/{code}").status_code == 404

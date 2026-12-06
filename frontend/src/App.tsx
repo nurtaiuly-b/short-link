@@ -70,6 +70,7 @@ export default function App() {
             <li key={l.code} className="links__item">
               <a href={`${SHORT_BASE}/${l.code}`} className="links__code">{l.code}</a>
               <span className="links__url">{l.url}</span>
+              <span className="links__clicks">{l.clicks} {l.clicks === 1 ? 'click' : 'clicks'}</span>
               <button onClick={() => copy(l.code)} className="links__copy">
                 {copied === l.code ? 'Copied!' : 'Copy'}
               </button>

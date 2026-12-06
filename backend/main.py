@@ -25,6 +25,7 @@ async def lifespan(app: FastAPI):
                 created_at TIMESTAMPTZ NOT NULL DEFAULT now()
             )
         """)
+        conn.execute("ALTER TABLE links ADD COLUMN IF NOT EXISTS clicks INTEGER NOT NULL DEFAULT 0")
     yield
 
 
@@ -45,7 +46,7 @@ def create_link(data: LinkIn):
     code = secrets.token_urlsafe(4)
     with db() as conn:
         return conn.execute(
-            "INSERT INTO links (code, url) VALUES (%s, %s) RETURNING code, url",
+            "INSERT INTO links (code, url) VALUES (%s, %s) RETURNING code, url, clicks",
             (code, str(data.url)),
         ).fetchone()
 
@@ -53,13 +54,15 @@ def create_link(data: LinkIn):
 @app.get("/api/links")
 def list_links():
     with db() as conn:
-        return conn.execute("SELECT code, url FROM links ORDER BY created_at DESC").fetchall()
+        return conn.execute("SELECT code, url, clicks FROM links ORDER BY created_at DESC").fetchall()
 
 
 @app.get("/{code}")
 def redirect(code: str):
     with db() as conn:
-        row = conn.execute("SELECT url FROM links WHERE code = %s", (code,)).fetchone()
+        row = conn.execute(
+            "UPDATE links SET clicks = clicks + 1 WHERE code = %s RETURNING url", (code,)
+        ).fetchone()
     if not row:
         raise HTTPException(404, "Link not found")
     return RedirectResponse(row["url"], status_code=302)

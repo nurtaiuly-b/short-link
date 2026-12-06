@@ -3,6 +3,7 @@ export const SHORT_BASE = import.meta.env.DEV ? 'http://localhost:8000' : '';
 export type Link = {
   code: string;
   url: string;
+  clicks: number;
 };
 
 export async function getLinks(): Promise<Link[]> {
