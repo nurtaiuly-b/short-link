@@ -2,7 +2,7 @@
 
 A tiny URL shortener. You paste a long link, you get a short one back. That's it.
 
-**Live:** http://4.224.148.68
+**Live:** https://bekzat.codes
 
 ## Why I built this
 
