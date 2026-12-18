@@ -30,7 +30,7 @@
   @apply mt-4 space-y-2;
 }
 .links__item {
-  @apply flex items-center gap-3 rounded-lg bg-white p-3 shadow-sm;
+  @apply flex flex-wrap items-center gap-3 rounded-lg bg-white p-3 shadow-sm;
 }
 .links__code {
   @apply font-mono font-semibold text-indigo-600 hover:underline;
@@ -39,13 +39,41 @@
   @apply flex-1 truncate text-sm text-slate-500;
 }
 .links__clicks {
-  @apply text-xs whitespace-nowrap text-slate-400;
+  @apply rounded px-2 py-1 text-xs whitespace-nowrap text-slate-400 hover:bg-indigo-50 hover:text-indigo-600;
 }
 .links__copy {
   @apply rounded px-2 py-1 text-sm text-slate-400 hover:bg-indigo-50 hover:text-indigo-600;
 }
 .links__delete {
   @apply rounded px-2 py-1 text-sm text-slate-400 hover:bg-red-50 hover:text-red-600;
+}
+
+.stats {
+  @apply w-full space-y-3 border-t border-slate-100 pt-3 text-xs;
+}
+.stats__top {
+  @apply grid grid-cols-2 gap-4 sm:grid-cols-5;
+}
+.stats__recent {
+  @apply space-y-1 border-t border-slate-100 pt-3;
+}
+.stats__visit {
+  @apply flex gap-3 text-slate-600;
+}
+.stats__time {
+  @apply shrink-0 text-slate-400 tabular-nums;
+}
+.stats__group {
+  @apply min-w-0;
+}
+.stats__title {
+  @apply mb-1 text-[10px] font-semibold tracking-wide text-slate-500 uppercase;
+}
+.stats__row {
+  @apply flex justify-between gap-2 text-slate-600;
+}
+.stats__name {
+  @apply truncate;
 }
 
 .footer {

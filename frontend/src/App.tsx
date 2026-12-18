@@ -1,12 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { FaGithub } from 'react-icons/fa';
-import { getLinks, createLink, deleteLink, SHORT_BASE, type Link } from './api.ts';
+import { getLinks, createLink, deleteLink, getStats, SHORT_BASE, type Link, type Stats } from './api.ts';
+
+const regions = new Intl.DisplayNames(['en'], { type: 'region' });
+const countryName = (code: string) => (/^[A-Z]{2}$/.test(code) ? regions.of(code) ?? code : code);
 
 export default function App() {
   const [links, setLinks] = useState<Link[]>([]);
   const [url, setUrl] = useState('');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
+  const [stats, setStats] = useState<{ code: string; data: Stats } | null>(null);
 
   async function load() {
     setLinks(await getLinks());
@@ -29,6 +33,10 @@ export default function App() {
   async function remove(code: string) {
     await deleteLink(code);
     load();
+  }
+
+  async function toggleStats(code: string) {
+    setStats(stats?.code === code ? null : { code, data: await getStats(code) });
   }
 
   async function copy(code: string) {
@@ -70,11 +78,43 @@ export default function App() {
             <li key={l.code} className="links__item">
               <a href={`${SHORT_BASE}/${l.code}`} className="links__code">{l.code}</a>
               <span className="links__url">{l.url}</span>
-              <span className="links__clicks">{l.clicks} {l.clicks === 1 ? 'click' : 'clicks'}</span>
+              <button onClick={() => toggleStats(l.code)} className="links__clicks">
+                {l.clicks} {l.clicks === 1 ? 'click' : 'clicks'}
+              </button>
               <button onClick={() => copy(l.code)} className="links__copy">
                 {copied === l.code ? 'Copied!' : 'Copy'}
               </button>
               <button onClick={() => remove(l.code)} className="links__delete">Delete</button>
+              {stats?.code === l.code && (
+                <div className="stats">
+                  <dl className="stats__top">
+                    {Object.entries(stats.data.top).map(([field, rows]) => (
+                      <div key={field} className="stats__group">
+                        <dt className="stats__title">{field}</dt>
+                        {rows.length === 0 && <dd className="stats__row">—</dd>}
+                        {rows.map(r => (
+                          <dd key={r.name} className="stats__row">
+                            <span className="stats__name">{field === 'country' ? countryName(r.name) : r.name}</span>
+                            <span>{r.count}</span>
+                          </dd>
+                        ))}
+                      </div>
+                    ))}
+                  </dl>
+                  {stats.data.recent.length > 0 && (
+                    <ul className="stats__recent">
+                      {stats.data.recent.map(v => (
+                        <li key={v.at} className="stats__visit">
+                          <time dateTime={v.at} className="stats__time">{new Date(v.at).toLocaleString()}</time>
+                          <span className="stats__name">
+                            {countryName(v.country)} · {v.browser}, {v.os} · {v.device} · {v.referrer}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -84,6 +124,7 @@ export default function App() {
 
       <footer className="footer">
         <p>Practice project for DevOps automation: Docker, CI/CD, GitHub Actions.</p>
+        <p>Short link visits are counted anonymously: country, browser, device and referrer. No IPs are stored.</p>
         <p className="footer__meta">
           Built by Bekzat ·
           <a
